@@ -223,15 +223,16 @@ describe("runDeterministicProjection", () => {
 
     expect(results).toHaveLength(1);
     expect(results[0].mandatoryRrifDraw).toBeCloseTo(29100, 6);
-    expect(results[0].drawRRSP).toBeCloseTo(45374.97718908428, 6);
-    expect(results[0].drawNonReg).toBeCloseTo(18362.43464504128, 6);
+    expect(results[0].drawRRSP).toBeCloseTo(41637.680027011986, 6);
+    expect(results[0].drawNonReg).toBeCloseTo(21084.775330323795, 6);
     expect(results[0].drawTFSA).toBeCloseTo(0, 6);
-    expect(results[0].incomeTax).toBeCloseTo(6545.731834125565, 6);
+    expect(results[0].incomeTax).toBeCloseTo(5530.77535733578, 6);
     expect(results[0].oasClawback).toBeCloseTo(0, 6);
-    expect(results[0].rrsp).toBeCloseTo(454625.0228109157, 6);
+    expect(results[0].rrsp).toBeCloseTo(458362.31997298804, 6);
     expect(results[0].tfsa).toBeCloseTo(57000, 6);
-    expect(results[0].nonreg).toBeCloseTo(61637.565354958715, 6);
-    expect(results[0].total).toBeCloseTo(573262.5881658745, 6);
+    expect(results[0].nonreg).toBeCloseTo(58915.2246696762, 6);
+    expect(results[0].total).toBeCloseTo(574277.5446426643, 6);
+    expect(results[0].taxableIncome).toBeCloseTo(51446, 3);
   });
 
   it("shows lower retirement tax and higher estate when credits are enabled", async () => {

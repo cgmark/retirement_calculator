@@ -108,9 +108,9 @@ describe("withdrawal strategy helpers", () => {
       let netNeeded = 20000;
       let taxableIncome = 50000;
       const balances = { rrsp: 100000, tfsa: 100000, nonreg: 100000 };
-      const executeDraw = (acc, targetNet) => {
-        calls.push([acc, targetNet]);
-        const used = Math.min(netNeeded, targetNet);
+      const executeDraw = (acc, targetNet, maxGross = Infinity) => {
+        calls.push([acc, targetNet, maxGross]);
+        const used = Math.min(netNeeded, targetNet, maxGross);
         if (acc === "rrsp") taxableIncome += used;
         if (acc === "rrsp") balances.rrsp -= used;
         if (acc === "nonreg") balances.nonreg -= used;
@@ -133,8 +133,8 @@ describe("withdrawal strategy helpers", () => {
     setupRunner(baseCalls, 0);
     setupRunner(plusCalls, 0.2);
 
-    const baseRrspTarget = baseCalls.find((c) => c[0] === "rrsp")?.[1] ?? 0;
-    const plusRrspTarget = plusCalls.find((c) => c[0] === "rrsp")?.[1] ?? 0;
+    const baseRrspTarget = baseCalls.find((c) => c[0] === "rrsp")?.[2] ?? 0;
+    const plusRrspTarget = plusCalls.find((c) => c[0] === "rrsp")?.[2] ?? 0;
     expect(plusRrspTarget).toBeGreaterThan(baseRrspTarget);
   });
 
@@ -146,9 +146,9 @@ describe("withdrawal strategy helpers", () => {
       let netNeeded = 20000;
       let taxableIncome = 50000;
       const balances = { rrsp: 100000, tfsa: 100000, nonreg: 100000 };
-      const executeDraw = (acc, targetNet) => {
-        calls.push([acc, targetNet]);
-        const used = Math.min(netNeeded, targetNet);
+      const executeDraw = (acc, targetNet, maxGross = Infinity) => {
+        calls.push([acc, targetNet, maxGross]);
+        const used = Math.min(netNeeded, targetNet, maxGross);
         if (acc === "rrsp") taxableIncome += used;
         if (acc === "rrsp") balances.rrsp -= used;
         if (acc === "nonreg") balances.nonreg -= used;
@@ -171,8 +171,8 @@ describe("withdrawal strategy helpers", () => {
     setupRunner(plus20Calls, 0.2);
     setupRunner(plus50Calls, 0.5);
 
-    const plus20Target = plus20Calls.find((c) => c[0] === "rrsp")?.[1] ?? 0;
-    const plus50Target = plus50Calls.find((c) => c[0] === "rrsp")?.[1] ?? 0;
+    const plus20Target = plus20Calls.find((c) => c[0] === "rrsp")?.[2] ?? 0;
+    const plus50Target = plus50Calls.find((c) => c[0] === "rrsp")?.[2] ?? 0;
     expect(plus50Target).toBeGreaterThan(plus20Target);
   });
 

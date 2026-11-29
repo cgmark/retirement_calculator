@@ -170,6 +170,9 @@ export async function runDeterministicProjection(params) {
     }
 
     netNeeded = Math.max(0, targetSpending - netAvailableIncome);
+    let retirementSurplus = isWorkingYear
+      ? 0
+      : Math.max(0, netAvailableIncome - targetSpending);
 
     if (isWorkingYear && netNeeded <= 0) {
       let surplus = Math.max(0, netAvailableIncome - targetSpending);
@@ -221,7 +224,7 @@ export async function runDeterministicProjection(params) {
     }
 
     // Draw helper mutates account balances and tax state in-place for this year.
-    const executeDraw = (accountType, targetNet) => {
+    const executeDraw = (accountType, targetNet, maxGross = Infinity) => {
       if (targetNet <= 0 || netNeeded <= 0) return;
       const amountToDraw = Math.min(targetNet, netNeeded);
 
@@ -254,7 +257,7 @@ export async function runDeterministicProjection(params) {
       } else if (accountType === "rrsp" && rrsp > 0) {
         const res = findGrossDraw(
           amountToDraw,
-          rrsp,
+          Math.min(rrsp, maxGross),
           currentTaxableIncome,
           1.0,
           provCode,
@@ -370,14 +373,19 @@ export async function runDeterministicProjection(params) {
           break;
         }
 
-        netNeeded = deltaClawback;
+        const paidFromSurplus = Math.min(retirementSurplus, deltaClawback);
+        retirementSurplus -= paidFromSurplus;
+        netNeeded += deltaClawback - paidFromSurplus;
         executeByStrategy(netNeeded);
         oasClawbackThisYear = clawback;
 
-        if (netNeeded > 0.01) break;
         prevClawback = clawback;
       }
     }
+
+    contribNonReg += retirementSurplus;
+    nonreg += retirementSurplus;
+    currentAcb += retirementSurplus;
 
     debugFinalTaxableIncome = currentTaxableIncome;
     priorYearGisIncome = getApproximateGisIncomeBase({
