@@ -279,6 +279,9 @@ export async function runMonteCarlo(params) {
       }
 
       netNeeded = Math.max(0, targetSpending - netAvailableIncome);
+      let retirementSurplus = isWorkingYear
+        ? 0
+        : Math.max(0, netAvailableIncome - targetSpending);
 
       if (isWorkingYear && netNeeded <= 0) {
         let surplus = Math.max(0, netAvailableIncome - targetSpending);
@@ -321,7 +324,7 @@ export async function runMonteCarlo(params) {
         currentAcb += contribNonReg;
       }
 
-      const executeDraw = (accountType, targetNet) => {
+      const executeDraw = (accountType, targetNet, maxGross = Infinity) => {
         if (targetNet <= 0 || netNeeded <= 0) return;
         const amountToDraw = Math.min(targetNet, netNeeded);
 
@@ -351,7 +354,7 @@ export async function runMonteCarlo(params) {
         } else if (accountType === "rrsp" && rrsp > 0) {
           const res = findGrossDraw(
             amountToDraw,
-            rrsp,
+            Math.min(rrsp, maxGross),
             currentTaxableIncome,
             1.0,
             provCode,
@@ -451,13 +454,17 @@ export async function runMonteCarlo(params) {
             oasClawbackThisYear = clawback;
             break;
           }
-          netNeeded = deltaClawback;
+          const paidFromSurplus = Math.min(retirementSurplus, deltaClawback);
+          retirementSurplus -= paidFromSurplus;
+          netNeeded += deltaClawback - paidFromSurplus;
           executeByStrategy();
           oasClawbackThisYear = clawback;
-          if (netNeeded > 0.01) break;
           prevClawback = clawback;
         }
       }
+
+      nonreg += retirementSurplus;
+      currentAcb += retirementSurplus;
 
       thisTax += totalIncomeTaxThisYear;
       thisClawback += oasClawbackThisYear;
@@ -493,7 +500,7 @@ export async function runMonteCarlo(params) {
       if (bucketCounts[b] !== undefined) bucketCounts[b]++;
     }
 
-    finalEstates.push(rrsp + tfsa + nonreg);
+    finalEstates.push(yearlyAssets[yearsCount - 1]);
     totalTax += thisTax;
     totalClawback += thisClawback;
     if (yearsBelowTargetSpend > 0) trialsBelowTargetSpend++;

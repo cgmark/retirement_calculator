@@ -58,7 +58,7 @@ export function applyRrspMeltdownDraw({
   const rrspHeadroomWithOvershoot = rrspHeadroom * (1 + overshootPct);
   if (rrspHeadroom > 0 && balances.rrsp > 0) {
     const netNeededBeforeRrsp = getNetNeeded();
-    executeDraw("rrsp", Math.min(getNetNeeded(), rrspHeadroomWithOvershoot));
+    executeDraw("rrsp", getNetNeeded(), rrspHeadroomWithOvershoot);
     if (enableTfsaTransfer && typeof onTfsaTransfer === "function") {
       const rrspNetProvided = Math.max(0, netNeededBeforeRrsp - getNetNeeded());
       const transferRoom = 7000 * inflationFactor;

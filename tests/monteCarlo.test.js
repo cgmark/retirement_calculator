@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runMonteCarlo } from "../src/core/monteCarlo.js";
+import { runDeterministicProjection } from "../src/core/projection.js";
 
 function baseParams(overrides = {}) {
   return {
@@ -35,6 +36,55 @@ function baseParams(overrides = {}) {
 }
 
 describe("runMonteCarlo", () => {
+  it.each([
+    ["rrsp-fill-low-bracket", 51446],
+    ["rrsp-fill-low-bracket-plus20", 51735.2],
+    ["rrsp-fill-low-bracket-plus50", 52169],
+  ])(
+    "caps gross RRSP withdrawals for %s in both engines",
+    async (strategy, limit) => {
+      const params = {
+        age: 60,
+        retirementAge: 65,
+        rrspStart: 200000,
+        tfsaStart: 0,
+        nonregStart: 200000,
+        acbStart: 200000,
+        baseSpending: 100000,
+        grossEmploymentIncome: 50000,
+        inflation: 0,
+        growth: 0,
+        provCode: "ON",
+        cppScenarioAge: 65,
+        selectedCPPMonthly: 0,
+        oasPercent: 0,
+        rrifStartAge: 72,
+        enforceRrifMin: false,
+      };
+      const { results } = await runDeterministicProjection({
+        ...params,
+        activeSchedule: [],
+        lifeExpectancy: 60,
+        effectiveStrategy: strategy,
+      });
+      const mc = await runMonteCarlo(
+        baseParams({
+          ...params,
+          spendingSchedule: [],
+          projectionAge: 60,
+          strategy,
+          trials: 1,
+          volatility: 0,
+          inflationVolatility: 0,
+        }),
+      );
+
+      expect(results[0].taxableIncome).toBeCloseTo(limit, 3);
+      expect(results[0].drawNonReg).toBeGreaterThan(0);
+      expect(mc.medianFinalEstate).toBeCloseTo(results[0].total, 2);
+    },
+  );
+
   it("is deterministic with fixed seed", async () => {
     const params = baseParams({ seed: 42, trials: 140 });
     const a = await runMonteCarlo(params);
@@ -73,6 +123,17 @@ describe("runMonteCarlo", () => {
         Number.isFinite(res.bucketCounts[label]),
       ),
     ).toBe(true);
+  });
+
+  it("reports final estates at the last annual asset snapshot", async () => {
+    const res = await runMonteCarlo(
+      baseParams({ trials: 40, samplePathCount: 40, growth: 0.1, seed: 101 }),
+    );
+
+    expect(res.medianFinalEstate).toBe(res.assetP50.at(-1));
+    expect(res.p10FinalEstate).toBe(res.assetP10.at(-1));
+    expect(res.p90FinalEstate).toBe(res.assetP90.at(-1));
+    expect(res.sampleAssetPaths.some((path) => path.at(-1) > 0)).toBe(true);
   });
 
   it("supports cancellation with partial results", async () => {
